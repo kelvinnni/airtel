@@ -1,0 +1,36 @@
+
+C:\Users\njoro\Desktop\airtel>mkdir airtel 
+
+C:\Users\njoro\Desktop\airtel>cd airtel 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\src\config 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\src\db\migrations 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\src\db\seeds 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\src\middleware 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\src\routes 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\src\services 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\src\utils 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\data 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir server\tests 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir web\public\icons 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir web\src\assets 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir web\src\components 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir web\src\pages 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir web\src\lib 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir web\src\styles 
+
+C:\Users\njoro\Desktop\airtel\airtel>mkdir docs 

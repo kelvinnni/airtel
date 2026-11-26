@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+*.log
+
+# environment — never commit
+.env
+.env.*
+!.env.example
+
+# SQLite — never commit a database with real receipts
+server/data/*.sqlite
+server/data/*.sqlite-*
+server/data/*.db
+server/data/*.db-*
+
+# builds
+web/dist/
+server/dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# misc
+*.tmp
+coverage/

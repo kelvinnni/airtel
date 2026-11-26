@@ -1,0 +1,21 @@
+{
+  "name": "Airtel Collections",
+  "short_name": "Airtel",
+  "description": "Airtel Payment Collections PWA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3F4F6",
+  "theme_color": "#E31E24",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
