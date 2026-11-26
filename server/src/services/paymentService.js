@@ -17,7 +17,9 @@ async function initiatePayment({ provider, phoneNumber, amount, accountReference
           VALUES (?, ?, ?, ?, 'INITIATED', ?, ?)`,
     args: [provider, phoneNumber, amount, accountReference, userId, internalRef]
   });
-  const transactionId = insertResult.lastInsertRowid;
+  
+  // FIX: Convert BigInt to Number
+  const transactionId = Number(insertResult.lastInsertRowid);
 
   await db.execute({
     sql: `INSERT INTO audit_log (actor_user_id, event_type, event_detail, ip_address)
@@ -160,14 +162,14 @@ async function syncTransactionStatus(transactionId) {
           args: [JSON.stringify({ transactionId, newStatus, resultCode: queryRes.resultCode })]
         });
         
-        return { ...txn, status: newStatus, provider_receipt: queryRes.mpesaReceipt, result_desc: queryRes.resultDesc };
+        return { ...txn, id: Number(txn.id), status: newStatus, provider_receipt: queryRes.mpesaReceipt, result_desc: queryRes.resultDesc };
       }
     } catch (err) {
       console.error(`[poll] Error syncing transaction ${transactionId}:`, err.message);
     }
   }
 
-  return txn;
+  return { ...txn, id: Number(txn.id) };
 }
 
 module.exports = { initiatePayment, handleCallback, handlePaystackWebhook, syncTransactionStatus };

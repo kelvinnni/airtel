@@ -59,11 +59,13 @@ router.post('/login', async (req, res) => {
     args: [user.id, req.ip]
   });
 
-  res.json({ token, user: { id: user.id, username: user.username } });
+  // FIX: Convert BigInt to Number
+  res.json({ token, user: { id: Number(user.id), username: user.username } });
 });
 
 router.get('/me', requireAuth, (req, res) => {
-  res.json({ user: { id: req.user.user_id, username: req.user.username } });
+  // FIX: Convert BigInt to Number
+  res.json({ user: { id: Number(req.user.user_id), username: req.user.username } });
 });
 
 router.post('/logout', requireAuth, async (req, res) => {

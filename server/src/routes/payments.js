@@ -8,24 +8,20 @@ const router = express.Router();
 router.post('/push', requireAuth, async (req, res) => {
   let { provider, phoneNumber, amount, accountReference, email } = req.body;
 
-  // Validate provider
   if (!['daraja', 'paystack'].includes(provider)) {
     return res.status(400).json({ error: 'Invalid provider. Must be "daraja" or "paystack".' });
   }
 
-  // 1. Validate phone number
   const phoneCheck = normalizeKenyanPhoneNumber(phoneNumber);
   if (!phoneCheck.isValid) {
     return res.status(400).json({ error: phoneCheck.error });
   }
 
-  // 2. Validate amount
   const amt = Number(amount);
   if (isNaN(amt) || amt < 1 || amt > 250000) {
     return res.status(400).json({ error: 'Amount must be between 1 and 250,000' });
   }
 
-  // 3. Validate email for Paystack
   if (provider === 'paystack' && (!email || !email.includes('@'))) {
     return res.status(400).json({ error: 'A valid email address is required for Paystack payments.' });
   }
@@ -43,7 +39,7 @@ router.post('/push', requireAuth, async (req, res) => {
 
     res.json({ 
       success: true, 
-      transactionId: result.transactionId,
+      transactionId: Number(result.transactionId),
       providerTxnId: result.providerTxnId,
       message: provider === 'daraja' ? 'STK push sent to customer' : 'Paystack charge initiated. Awaiting customer.'
     });
@@ -62,7 +58,7 @@ router.get('/status/:id', requireAuth, async (req, res) => {
     if (!txn) return res.status(404).json({ error: 'Transaction not found' });
     
     res.json({
-      id: txn.id,
+      id: Number(txn.id),
       status: txn.status,
       receipt: txn.provider_receipt,
       message: txn.result_desc
