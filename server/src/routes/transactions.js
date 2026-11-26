@@ -1,10 +1,10 @@
 const express = require('express');
-const db = require('../db');
+const { db } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/', requireAuth, (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   const { status } = req.query;
   let query = `
     SELECT t.id, t.phone_number, t.amount, t.account_reference, t.status, 
@@ -12,7 +12,7 @@ router.get('/', requireAuth, (req, res) => {
     FROM transactions t
     JOIN users u ON t.initiated_by_user_id = u.id
   `;
-  const params = [];
+  const args = [];
   
   if (status === 'success') {
     query += ` WHERE t.status = 'SUCCESS'`;
@@ -22,18 +22,19 @@ router.get('/', requireAuth, (req, res) => {
   
   query += ` ORDER BY t.created_at DESC LIMIT 100`;
   
-  const rows = db.prepare(query).all(...params);
-  res.json(rows);
+  const result = await db.execute({ sql: query, args });
+  res.json(result.rows);
 });
 
-router.get('/export', requireAuth, (req, res) => {
+router.get('/export', requireAuth, async (req, res) => {
   const { status } = req.query;
   let query = `SELECT created_at, phone_number, amount, account_reference, status, provider_receipt, result_desc FROM transactions`;
   if (status === 'success') query += ` WHERE status = 'SUCCESS'`;
   if (status === 'failed') query += ` WHERE status IN ('FAILED', 'CANCELLED')`;
   query += ` ORDER BY created_at DESC`;
   
-  const rows = db.prepare(query).all();
+  const result = await db.execute(query);
+  const rows = result.rows;
   
   const headers = ['Date', 'Phone', 'Amount', 'Reference', 'Status', 'Receipt', 'Description'];
   const csv = [headers.join(',')].concat(

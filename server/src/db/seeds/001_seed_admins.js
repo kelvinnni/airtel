@@ -1,7 +1,7 @@
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const readline = require('readline');
-const db = require('../index');
+const { db, initDb } = require('../index');
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -22,12 +22,16 @@ async function askPassword(username) {
   while (true) {
     const password = await prompt(`Password for ${username} (min ${MIN_PASSWORD_LENGTH} chars): `);
     if (password.length >= MIN_PASSWORD_LENGTH) return password;
-    console.log(`[seed] too short (${password.length}/${MIN_PASSWORD_LENGTH}). Try again, or Ctrl+C to abort.`);
+    console.log(`[seed] too short (${password.length}/${MIN_PASSWORD_LENGTH}). Try again.`);
   }
 }
 
 (async () => {
-  const existing = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+  await initDb();
+  
+  const existingRes = await db.execute('SELECT COUNT(*) AS n FROM users');
+  const existing = existingRes.rows[0].n;
+  
   if (existing > 0 && !process.argv.includes('--force')) {
     console.log(`[seed] users table already has ${existing} row(s). Pass --force to re-seed.`);
     process.exit(0);
@@ -45,10 +49,11 @@ async function askPassword(username) {
     const password = admin.password || await askPassword(username);
 
     const hash = await bcrypt.hash(password, 12);
-    db.prepare(
-      `INSERT INTO users (username, password_hash) VALUES (?, ?)
-       ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash`
-    ).run(username, hash);
+    await db.execute({
+      sql: `INSERT INTO users (username, password_hash) VALUES (?, ?)
+            ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash`,
+      args: [username, hash]
+    });
     console.log(`[seed] upserted ${username}`);
   }
 
