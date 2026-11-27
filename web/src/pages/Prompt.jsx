@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { Send, CheckCircle, XCircle, Clock } from 'lucide-react';
 
 export default function Prompt() {
-  const [provider, setProvider] = useState('daraja'); // 'daraja' or 'paystack'
+  const [provider, setProvider] = useState('daraja'); // 'daraja', 'paystack', or 'payhero'
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
@@ -24,11 +24,11 @@ export default function Prompt() {
       } catch (e) {
         console.error("Failed to parse prefill data", e);
       }
-      localStorage.removeItem('prefill_prompt'); // clear it so it doesn't stick around
+      localStorage.removeItem('prefill_prompt');
     }
   }, []);
 
-  // Polling logic (works for both, but Daraja updates faster via STK Query)
+  // Polling logic
   useEffect(() => {
     let intervalId;
     if (activeTxn && (activeTxn.status === 'PENDING' || activeTxn.status === 'INITIATED')) {
@@ -59,13 +59,18 @@ export default function Prompt() {
         email: provider === 'paystack' ? email : undefined
       });
       setActiveTxn({ id: res.transactionId, status: 'PENDING', message: res.message });
-      // Optionally clear form fields on success
-      // setPhone(''); setAmount(''); setReference('');
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Helper to get provider name for the button text
+  const getProviderName = () => {
+    if (provider === 'daraja') return 'M-Pesa';
+    if (provider === 'paystack') return 'Paystack';
+    return 'PayHero';
   };
 
   return (
@@ -111,23 +116,30 @@ export default function Prompt() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           
-          {/* Provider Toggle */}
+          {/* Provider Toggle (3 Options) */}
           <div>
             <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>Payment Provider</label>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '8px' }}>
               <button
                 type="button"
                 onClick={() => setProvider('daraja')}
-                style={{ flex: 1, padding: '12px', borderRadius: '8px', border: `2px solid ${provider === 'daraja' ? 'var(--brand-red)' : 'var(--border)'}`, backgroundColor: provider === 'daraja' ? 'var(--brand-red-light)' : 'white', color: provider === 'daraja' ? 'var(--brand-red)' : 'var(--text-main)', fontWeight: 'bold', cursor: 'pointer' }}
+                style={{ flex: 1, padding: '10px 4px', borderRadius: '8px', fontSize: '13px', border: `2px solid ${provider === 'daraja' ? 'var(--brand-red)' : 'var(--border)'}`, backgroundColor: provider === 'daraja' ? 'var(--brand-red-light)' : 'white', color: provider === 'daraja' ? 'var(--brand-red)' : 'var(--text-main)', fontWeight: 'bold', cursor: 'pointer' }}
               >
-                M-Pesa (Daraja)
+                Daraja
               </button>
               <button
                 type="button"
                 onClick={() => setProvider('paystack')}
-                style={{ flex: 1, padding: '12px', borderRadius: '8px', border: `2px solid ${provider === 'paystack' ? 'var(--brand-red)' : 'var(--border)'}`, backgroundColor: provider === 'paystack' ? 'var(--brand-red-light)' : 'white', color: provider === 'paystack' ? 'var(--brand-red)' : 'var(--text-main)', fontWeight: 'bold', cursor: 'pointer' }}
+                style={{ flex: 1, padding: '10px 4px', borderRadius: '8px', fontSize: '13px', border: `2px solid ${provider === 'paystack' ? 'var(--brand-red)' : 'var(--border)'}`, backgroundColor: provider === 'paystack' ? 'var(--brand-red-light)' : 'white', color: provider === 'paystack' ? 'var(--brand-red)' : 'var(--text-main)', fontWeight: 'bold', cursor: 'pointer' }}
               >
                 Paystack
+              </button>
+              <button
+                type="button"
+                onClick={() => setProvider('payhero')}
+                style={{ flex: 1, padding: '10px 4px', borderRadius: '8px', fontSize: '13px', border: `2px solid ${provider === 'payhero' ? 'var(--brand-red)' : 'var(--border)'}`, backgroundColor: provider === 'payhero' ? 'var(--brand-red-light)' : 'white', color: provider === 'payhero' ? 'var(--brand-red)' : 'var(--text-main)', fontWeight: 'bold', cursor: 'pointer' }}
+              >
+                PayHero
               </button>
             </div>
           </div>
@@ -191,7 +203,7 @@ export default function Prompt() {
             style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', backgroundColor: 'var(--brand-red)', color: 'white', padding: '16px', borderRadius: '8px', border: 'none', fontSize: '16px', fontWeight: 'bold', cursor: loading ? 'not-allowed' : 'pointer', marginTop: '8px', opacity: loading ? 0.7 : 1 }}
           >
             <Send size={18} />
-            {loading ? 'Sending...' : `Prompt with ${provider === 'daraja' ? 'M-Pesa' : 'Paystack'}`}
+            {loading ? 'Sending...' : `Prompt with ${getProviderName()}`}
           </button>
         </form>
       </div>

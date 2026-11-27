@@ -1,6 +1,7 @@
 const { db } = require('../db');
 const { initiateStkPush, queryStkStatus } = require('./airtelMoney');
 const { initiatePaystackCharge } = require('./paystack');
+const { initiatePayheroCharge } = require('./payhero'); // <-- NEW IMPORT
 const { checkDuplicate } = require('./duplicateGuard');
 const crypto = require('crypto');
 
@@ -48,6 +49,24 @@ async function initiatePayment({ provider, phoneNumber, amount, accountReference
 
       providerTxnId = paystackRes.reference;
 
+      await db.execute({
+        sql: `UPDATE transactions SET status = 'PENDING' WHERE id = ?`,
+        args: [transactionId]
+      });
+    } else if (provider === 'payhero') {
+      if (!process.env.PAYHERO_CHANNEL_ID) throw new Error('PayHero Channel ID not configured.');
+      
+      const payheroRes = await initiatePayheroCharge({
+        amount,
+        phoneNumber,
+        channelId: process.env.PAYHERO_CHANNEL_ID,
+        externalReference: internalRef,
+        callbackUrl: process.env.PAYHERO_CALLBACK_URL
+      });
+      
+      // PayHero uses the external reference we provided to match the callback
+      providerTxnId = internalRef; 
+      
       await db.execute({
         sql: `UPDATE transactions SET status = 'PENDING' WHERE id = ?`,
         args: [transactionId]
@@ -134,6 +153,40 @@ async function handlePaystackWebhook(payload) {
   return { acknowledged: true };
 }
 
+// NEW: PayHero Callback Handler
+async function handlePayheroCallback(payload) {
+  const { response } = payload;
+  if (!response) return { acknowledged: false, reason: 'Invalid payload' };
+
+  const reference = response.ExternalReference;
+  
+  const txnResult = await db.execute({
+    sql: 'SELECT id, status FROM transactions WHERE provider_txn_id = ? AND provider = ?',
+    args: [reference, 'payhero']
+  });
+  const txn = txnResult.rows[0];
+  
+  if (!txn) return { acknowledged: false, reason: 'Transaction not found' };
+  if (txn.status === 'SUCCESS') return { acknowledged: true }; // Idempotency
+
+  const isSuccess = response.ResultCode === 0 || response.ResultCode === "0";
+  const newStatus = isSuccess ? 'SUCCESS' : 'FAILED';
+  const receipt = response.MpesaReceiptNumber || null;
+  const resultDesc = response.ResultDesc || (isSuccess ? 'Success' : 'Failed');
+
+  await db.execute({
+    sql: `UPDATE transactions SET status = ?, provider_receipt = ?, result_desc = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+    args: [newStatus, receipt, resultDesc, txn.id]
+  });
+  
+  await db.execute({
+    sql: `INSERT INTO audit_log (event_type, event_detail) VALUES ('CALLBACK_RECEIVED', ?)`,
+    args: [JSON.stringify({ provider: 'payhero', reference, status: newStatus, receipt })]
+  });
+
+  return { acknowledged: true };
+}
+
 async function syncTransactionStatus(transactionId) {
   const txnResult = await db.execute({
     sql: 'SELECT * FROM transactions WHERE id = ?',
@@ -172,4 +225,4 @@ async function syncTransactionStatus(transactionId) {
   return { ...txn, id: Number(txn.id) };
 }
 
-module.exports = { initiatePayment, handleCallback, handlePaystackWebhook, syncTransactionStatus };
+module.exports = { initiatePayment, handleCallback, handlePaystackWebhook, handlePayheroCallback, syncTransactionStatus };
