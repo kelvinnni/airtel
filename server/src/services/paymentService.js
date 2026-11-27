@@ -1,7 +1,7 @@
 const { db } = require('../db');
 const { initiateStkPush, queryStkStatus } = require('./airtelMoney');
 const { initiatePaystackCharge } = require('./paystack');
-const { initiatePayheroCharge } = require('./payhero'); // <-- NEW IMPORT
+const { initiatePayheroCharge } = require('./payhero');
 const { checkDuplicate } = require('./duplicateGuard');
 const crypto = require('crypto');
 
@@ -19,7 +19,6 @@ async function initiatePayment({ provider, phoneNumber, amount, accountReference
     args: [provider, phoneNumber, amount, accountReference, userId, internalRef]
   });
   
-  // FIX: Convert BigInt to Number
   const transactionId = Number(insertResult.lastInsertRowid);
 
   await db.execute({
@@ -64,7 +63,6 @@ async function initiatePayment({ provider, phoneNumber, amount, accountReference
         callbackUrl: process.env.PAYHERO_CALLBACK_URL
       });
       
-      // PayHero uses the external reference we provided to match the callback
       providerTxnId = internalRef; 
       
       await db.execute({
@@ -153,7 +151,6 @@ async function handlePaystackWebhook(payload) {
   return { acknowledged: true };
 }
 
-// NEW: PayHero Callback Handler
 async function handlePayheroCallback(payload) {
   const { response } = payload;
   if (!response) return { acknowledged: false, reason: 'Invalid payload' };
@@ -167,7 +164,7 @@ async function handlePayheroCallback(payload) {
   const txn = txnResult.rows[0];
   
   if (!txn) return { acknowledged: false, reason: 'Transaction not found' };
-  if (txn.status === 'SUCCESS') return { acknowledged: true }; // Idempotency
+  if (txn.status === 'SUCCESS') return { acknowledged: true };
 
   const isSuccess = response.ResultCode === 0 || response.ResultCode === "0";
   const newStatus = isSuccess ? 'SUCCESS' : 'FAILED';
@@ -205,9 +202,13 @@ async function syncTransactionStatus(transactionId) {
       if (queryRes.resultCode !== null) {
         const newStatus = queryRes.resultCode === '0' ? 'SUCCESS' : (queryRes.resultCode === '1032' ? 'CANCELLED' : 'FAILED');
         
+        // FIX: Ensure undefined values are converted to null for Turso
+        const safeReceipt = queryRes.mpesaReceipt || null;
+        const safeResultDesc = queryRes.resultDesc || null;
+
         await db.execute({
           sql: `UPDATE transactions SET status = ?, provider_receipt = ?, result_desc = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-          args: [newStatus, queryRes.mpesaReceipt, queryRes.resultDesc, txn.id]
+          args: [newStatus, safeReceipt, safeResultDesc, txn.id]
         });
         
         await db.execute({
@@ -215,7 +216,7 @@ async function syncTransactionStatus(transactionId) {
           args: [JSON.stringify({ transactionId, newStatus, resultCode: queryRes.resultCode })]
         });
         
-        return { ...txn, id: Number(txn.id), status: newStatus, provider_receipt: queryRes.mpesaReceipt, result_desc: queryRes.resultDesc };
+        return { ...txn, id: Number(txn.id), status: newStatus, provider_receipt: safeReceipt, result_desc: safeResultDesc };
       }
     } catch (err) {
       console.error(`[poll] Error syncing transaction ${transactionId}:`, err.message);
