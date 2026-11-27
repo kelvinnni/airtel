@@ -1,4 +1,3 @@
-// Uses the .env variable if available (Render), otherwise defaults to '/api' (Vite Proxy for Local Dev)
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export const api = {
@@ -10,15 +9,13 @@ export const api = {
     
     const response = await fetch(`${API_URL}${endpoint}`, {
       method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
+      headers: { 'Authorization': `Bearer ${token}` }
     });
 
     if (!response.ok) {
       if (response.status === 401) {
         localStorage.removeItem('token');
-        window.location.reload();
+        window.location.href = '/login';
       }
       throw new Error('Export failed');
     }
@@ -54,14 +51,17 @@ async function request(endpoint, options) {
 
     if (!response.ok) {
       if (response.status === 401) {
-        localStorage.removeItem('token'); // Auto logout on invalid token
+        // Clear token and force redirect to login if session expired
+        localStorage.removeItem('token');
+        if (window.location.pathname !== '/login') {
+           window.location.href = '/login';
+        }
       }
       throw new Error(data.error || 'Something went wrong');
     }
 
     return data;
   } catch (err) {
-    // If the fetch fails entirely (e.g., server is down or network error)
     if (err.name === 'TypeError' && err.message === 'Failed to fetch') {
       throw new Error('Cannot connect to the server. Please check your internet or ensure the backend is running.');
     }
