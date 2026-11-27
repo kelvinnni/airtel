@@ -8,8 +8,9 @@ const router = express.Router();
 router.post('/push', requireAuth, async (req, res) => {
   let { provider, phoneNumber, amount, accountReference, email } = req.body;
 
-  if (!['daraja', 'paystack'].includes(provider)) {
-    return res.status(400).json({ error: 'Invalid provider. Must be "daraja" or "paystack".' });
+  // FIX: Added 'payhero' to the allowed providers
+  if (!['daraja', 'paystack', 'payhero'].includes(provider)) {
+    return res.status(400).json({ error: 'Invalid provider. Must be "daraja", "paystack", or "payhero".' });
   }
 
   const phoneCheck = normalizeKenyanPhoneNumber(phoneNumber);
@@ -41,7 +42,7 @@ router.post('/push', requireAuth, async (req, res) => {
       success: true, 
       transactionId: Number(result.transactionId),
       providerTxnId: result.providerTxnId,
-      message: provider === 'daraja' ? 'STK push sent to customer' : 'Paystack charge initiated. Awaiting customer.'
+      message: `Payment prompt sent via ${provider.toUpperCase()}.`
     });
 
   } catch (err) {
